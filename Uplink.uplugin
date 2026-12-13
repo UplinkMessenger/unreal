@@ -1,0 +1,30 @@
+{
+	"FileVersion": 3,
+	"Version": 1,
+	"VersionName": "0.1.0",
+	"FriendlyName": "Uplink",
+	"Description": "In-game text and voice chat over Uplink: sealed end to end, through Uplink's relays. A game instance subsystem polled on tick, Blueprint functions and events for chat, and a voice component that plays each player as a spatialised sound.",
+	"Category": "Networking",
+	"CreatedBy": "Uplink",
+	"CreatedByURL": "https://satellite.im",
+	"DocsURL": "https://satellite.im/docs/sdk/",
+	"SupportURL": "https://github.com/UplinkMessenger/uplink-unreal",
+	"CanContainContent": false,
+	"IsBetaVersion": true,
+	"IsExperimentalVersion": true,
+	"Installed": false,
+	"Modules": [
+		{
+			"Name": "Uplink",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"PlatformAllowList": [ "Win64", "Mac", "Linux", "IOS", "Android" ]
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "AudioCapture",
+			"Enabled": true
+		}
+	]
+}

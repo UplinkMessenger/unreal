@@ -30,7 +30,7 @@ Without a platform's library the plugin still builds, and logs that it can't con
   `ApproveMessage` for what the automod holds, `GetMembers`, `Block`, `MuteMember`, `MuteForEveryone`, `Ban`,
   `JoinCall`, `SetMuted`, `SetPushToTalk`, `SetTalkKey`, `IsTalking`. Its events (`OnMessage`, `OnMessageHeld`,
   `OnSendFailed`, `OnMemberJoined`, `OnCallMemberJoined`, `OnTalking`…) are broadcast from its tick, on the game thread.
-  The player's key is kept in `Saved/Uplink/key.txt`, or set with `SetKey` from your own save.
+  Each game instance starts with a session-only key by default.
 - **`UUplinkVoiceComponent`**: put it on the local player's pawn. For everyone in the call it makes a
   **`UUplinkSpeakerComponent`** (an audio component, spatialised) attached where `GetSpeakerParent` answers (their pawn),
   and it opens the microphone through Unreal's audio capture, with push-to-talk (`SetTalkKeyDown`).
@@ -45,6 +45,19 @@ Uplink->OnConnected.AddDynamic(this, &AMyHUD::JoinLobby);
 Uplink->Connect();
 // in JoinLobby: Space = Uplink->JoinSpace(LobbyLink, PlayerName); Uplink->JoinCall(Space) once OnSpaceJoined says so
 ```
+
+## Player identity
+
+On a fresh install, `Connect` creates a temporary identity for this game instance. A restart gets a different id.
+For a persistent identity, implement `IUplinkPlayerKeyStore` in your game with platform-protected storage per player.
+Call `SelectPlayer(PlayerId, Store)` before connecting. Report unavailable storage separately from a missing player.
+The plugin validates the key and verifies a new protected entry by reading it back. A game that already manages
+protected credentials can supply one directly with `SetKey`. Call `SignOut` on a profile change.
+
+If `Saved/Uplink/key.txt` exists from an older build, automatic guest sign-in stops. Confirm which player owns the
+old file and call `SelectPlayer(PlayerId, Store, true)` to migrate it. The old file is removed after the protected
+entry is verified and the client is created. Retry migration if removal fails. `StartSession()` explicitly chooses
+a guest session and leaves the old file intact. Avoid temporary identities for owners or moderators.
 
 ## What works and what is stubbed
 

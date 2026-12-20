@@ -6,6 +6,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "UplinkLib.h"
+#include "UplinkPlayerIdentity.h"
 
 DEFINE_LOG_CATEGORY(LogUplink);
 
@@ -105,6 +106,7 @@ void UUplinkSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	Native = MakeShared<FUplinkClientHandle, ESPMode::ThreadSafe>();
+	Identity = MakeShared<FUplinkPlayerIdentity>();
 	bInitialized = true;
 #if !UPLINK_HAS_LIBRARY
 	UE_LOG(LogUplink, Error, TEXT("Uplink was built without its native library: put it in the plugin's Source/ThirdParty/UplinkLibrary/<platform> and rebuild (TESTING.md)."));
@@ -154,33 +156,75 @@ FString UUplinkSubsystem::GenerateKey()
 
 bool UUplinkSubsystem::SetKey(const FString& SecretHex, const FString& InDevice)
 {
-	Device = InDevice;
+	SignOut();
 	uplink_client* C = nullptr;
-	if (!Ok(uplink_client_new(TCHAR_TO_UTF8(*SecretHex), TCHAR_TO_UTF8(*Device), &C))) return false;
+	if (!Ok(uplink_client_new(TCHAR_TO_UTF8(*SecretHex), TCHAR_TO_UTF8(*InDevice), &C))) return false;
+	Device = InDevice;
 	Native->Set(C);
+	return true;
+}
+
+void UUplinkSubsystem::SignOut()
+{
+	if (Identity) Identity->SignOut();
+	if (Native) Native->Free();
+}
+
+bool UUplinkSubsystem::StartSession()
+{
+	SignOut();
+	const FString Secret = GenerateKey();
+	if (Secret.IsEmpty())
+	{
+		LastError = TEXT("Could not create an Uplink session.");
+		return false;
+	}
+	return SetKey(Secret, Device);
+}
+
+bool UUplinkSubsystem::SelectPlayer(const FString& Player, IUplinkPlayerKeyStore& Store, bool bMigrateLegacy)
+{
+	SignOut();
+	const FString Path = KeyPath();
+	const bool bHasLegacy = IFileManager::Get().FileExists(*Path);
+	FString Legacy;
+	if (bMigrateLegacy)
+	{
+		if (!bHasLegacy || !FFileHelper::LoadFileToString(Legacy, *Path))
+		{
+			LastError = TEXT("Could not read the prior Uplink identity.");
+			return false;
+		}
+		Legacy.TrimStartAndEndInline();
+	}
+	auto Valid = [](const FString& Value)
+	{
+		char Id[33] = {};
+		return Value.Len() == 64 && uplink_keys_id(TCHAR_TO_UTF8(*Value), Id, sizeof Id) == UPLINK_OK;
+	};
+	FString Secret;
+	if (Player.TrimStartAndEnd().IsEmpty() || !Identity->Select(Store, Player, bMigrateLegacy ? &Legacy : nullptr,
+		bHasLegacy, [] { return UUplinkSubsystem::GenerateKey(); }, Valid, Secret))
+	{
+		LastError = TEXT("Check the protected store, player id and prior Uplink identity. No guest session was started.");
+		return false;
+	}
+	if (!SetKey(Secret, Device)) return false;
+	if (bMigrateLegacy && !IFileManager::Get().Delete(*Path, true))
+	{
+		SignOut();
+		LastError = TEXT("The protected key was saved. Retry migration to remove the prior key file.");
+		return false;
+	}
 	return true;
 }
 
 bool UUplinkSubsystem::EnsureClient()
 {
 	if (Native->Get()) return true;
-	// The key kept in Saved/Uplink/key.txt, or a new one kept there.
-	FString Secret;
-	FFileHelper::LoadFileToString(Secret, *KeyPath());
-	Secret.TrimStartAndEndInline();
-	if (Secret.Len() != 64)
-	{
-		Secret = GenerateKey();
-		if (Secret.IsEmpty())
-		{
-			LastError = Str(uplink_last_error());
-			UE_LOG(LogUplink, Error, TEXT("Uplink: no key could be made: %s"), *LastError);
-			return false;
-		}
-		IFileManager::Get().MakeDirectory(*FPaths::GetPath(KeyPath()), true);
-		FFileHelper::SaveStringToFile(Secret, *KeyPath());
-	}
-	return SetKey(Secret, Device);
+	if (Identity->CanStartGuest(IFileManager::Get().FileExists(*KeyPath()))) return StartSession();
+	LastError = TEXT("Select an Uplink player, migrate the prior key or explicitly start a session.");
+	return false;
 }
 
 bool UUplinkSubsystem::Connect(const FString& HubUrl)

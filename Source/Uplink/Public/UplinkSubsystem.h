@@ -8,6 +8,8 @@
 #include "UplinkSubsystem.generated.h"
 
 struct uplink_client;
+class IUplinkPlayerKeyStore;
+class FUplinkPlayerIdentity;
 
 /**
  * The native client, shared with the audio thread: speakers pull and the microphone pushes through it, under its lock,
@@ -80,12 +82,20 @@ public:
 
 	// --- the client ------------------------------------------------------------------------------------------------
 
-	/**
-	 * Uses this key (64 hex digits) for the player from now on: a game with its own save keeps it there. Without it,
-	 * the key is kept in Saved/Uplink/key.txt. Before Connect; it makes the client anew.
-	 */
+	/** Use a key supplied by your protected store. The plugin never writes it to disk. */
 	UFUNCTION(BlueprintCallable, Category = "Uplink")
 	bool SetKey(const FString& SecretHex, const FString& Device = TEXT("Unreal"));
+
+	/** Default on a new install. Creates a fresh identity for this game instance only. */
+	UFUNCTION(BlueprintCallable, Category = "Uplink")
+	bool StartSession();
+
+	/** Release the client. Choose a player or call StartSession before connecting again. */
+	UFUNCTION(BlueprintCallable, Category = "Uplink")
+	void SignOut();
+
+	/** Use the game's protected player store. Migrate only after confirming ownership of the old file. */
+	bool SelectPlayer(const FString& Player, IUplinkPlayerKeyStore& Store, bool bMigrateLegacy = false);
 
 	/** A new key's secret: the player's identity. */
 	UFUNCTION(BlueprintCallable, Category = "Uplink")
@@ -232,6 +242,7 @@ private:
 	void Raise(const FUplinkEvent& Event);
 
 	TSharedPtr<FUplinkClientHandle, ESPMode::ThreadSafe> Native;
+	TSharedPtr<FUplinkPlayerIdentity> Identity;
 	FString LastError;
 	FString Device = TEXT("Unreal");
 	bool bInitialized = false;

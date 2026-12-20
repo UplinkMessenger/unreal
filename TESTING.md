@@ -44,8 +44,8 @@ Press Play (in the editor, or New Editor Window). Open the console with the back
 
 1. `Uplink.Connect` (or `Uplink.Connect ws://127.0.0.1:8811/hub` for a local relay): "Uplink: connected".
 2. `Uplink.Create Lobby`: "in the space", with its link. `Uplink.Link` copies it.
-3. A second player: the Uplink app (paste the link), or a second Play window. Play with 2 players in one editor shares one
-   key (one `Saved\Uplink\key.txt`); for two players, use the app, a packaged build, or a second copy of the project.
+3. A second player: the Uplink app (paste the link), or a second Play window. Each game instance now gets its own session key.
+   Use the app or a second packaged build to exercise the console sample independently.
    There: `Uplink.Join <link>`.
 4. `Uplink.Say hello`: shown on both sides. A word on the automod's block list: "not sent: the automod blocked it". A
    held one shows "[held …]" to the space's maker, who can `Uplink.Approve <id>`.
@@ -77,5 +77,19 @@ input action for push-to-talk.
   pawn, possess one first (Play in the Third Person map).
 - **Not written:** Android packaging (an UPL file to copy `libuplink.so` into the APK) and iOS signing of the static
   library; macOS's dylib may need its install name set (`install_name_tool -id @rpath/libuplink.dylib`).
-- **Keys** are kept in plain text in `Saved\Uplink\key.txt`. A game with its own save should call `SetKey`.
+- **Keys** are session-only by default. See the [player identity guide](README.md#player-identity) for upgrades.
 - **Blocks** are kept only while the game runs.
+
+## Identity regression checks
+
+Compile the identity policy with a stand-in for Unreal's string type from the plugin directory.
+
+```sh
+clang++ -std=c++17 -ITests/Fixtures -ISource/Uplink/Public -ISource/Uplink/Private Tests/PlayerIdentityTest.cpp -o /tmp/uplink-identity
+/tmp/uplink-identity
+```
+
+Repeat in the engine using the platform's actual protected store. Verify a new id on each guest restart, the same id
+after a named player restarts, and a distinct id after switching players. Unavailable storage, a corrupt entry or
+a failed save must leave the client signed out. With a disposable legacy file, verify that migration preserves the
+file on failure and removes it only after reading back the saved key. Check sign-out blocks automatic reconnect.

@@ -16,13 +16,13 @@ what should happen at each step.
 ## 2. Build the native library
 
 ```powershell
-cd uplink-sdk
+cd sdk
 git checkout game-engines
 cargo build -p uplink-ffi --release
 ```
 
 From an "x64 Native Tools Command Prompt for VS 2022" if `ring` complains about a missing C compiler. It gives
-`target\release\uplink.dll` and `target\release\uplink.dll.lib`. `TESTING.md` in uplink-unity has a two-client check of
+`target\release\uplink.dll` and `target\release\uplink.dll.lib`. `TESTING.md` in unity has a two-client check of
 the DLL on its own (`ffi\examples\smoke.c`), worth running first.
 
 ## 3. Put the plugin in a project
@@ -68,7 +68,7 @@ input action for push-to-talk.
 
 - **Voice sound (stubbed in the native library):** nothing is sent to or heard from anyone else. Call presence is real:
   who is in the call, their names, mute flags, a moderator's mute. In the Uplink app a game player in the call shows as
-  connecting, then stuck. Real sound needs WebRTC and Opus in the Rust core (`ffi/README.md` in uplink-sdk); the plugin's
+  connecting, then stuck. Real sound needs WebRTC and Opus in the Rust core (`ffi/README.md` in sdk); the plugin's
   code doesn't change for it.
 - **Unknown: the procedural sound.** `UUplinkVoiceSound` asks for float PCM as `USynthSound` does; if the mixer won't
   take it, return `Int16` and convert in `OnGeneratePCMAudio`.

@@ -8,7 +8,7 @@
 	"CreatedBy": "Uplink",
 	"CreatedByURL": "https://satellite.im",
 	"DocsURL": "https://satellite.im/docs/sdk/",
-	"SupportURL": "https://github.com/UplinkMessenger/uplink-unreal",
+	"SupportURL": "https://github.com/UplinkMessenger/unreal",
 	"CanContainContent": false,
 	"IsBetaVersion": true,
 	"IsExperimentalVersion": true,

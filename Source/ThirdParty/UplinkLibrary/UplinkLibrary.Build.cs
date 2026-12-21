@@ -1,4 +1,4 @@
-// The prebuilt native library (uplink-sdk's ffi/, built with `cargo build -p uplink-ffi --release`), one folder per
+// The prebuilt native library (sdk's ffi/, built with `cargo build -p uplink-ffi --release`), one folder per
 // platform. Where a platform's library isn't there yet, UPLINK_HAS_LIBRARY is 0 and the plugin builds without it, logging
 // that it can't connect: so a project opens before the library is put in.
 

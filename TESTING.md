@@ -77,7 +77,7 @@ input action for push-to-talk.
   pawn, possess one first (Play in the Third Person map).
 - **Not written:** Android packaging (an UPL file to copy `libuplink.so` into the APK) and iOS signing of the static
   library; macOS's dylib may need its install name set (`install_name_tool -id @rpath/libuplink.dylib`).
-- **Keys** are session-only by default. See the [player identity guide](README.md#player-identity) for upgrades.
+- **Keys** are session-only by default. See the [player identity guide](GUIDE.md#player-identity) for upgrades.
 - **Blocks** are kept only while the game runs.
 
 ## Identity regression checks

@@ -1,4 +1,4 @@
-[![Uplink for Unreal Engine · View the latest CI results](https://raw.githubusercontent.com/UplinkMessenger/Uplink/project-status/unreal.svg)](https://uplinkmessenger.com/tests/?repo=uplink-unreal)
+[![Uplink for Unreal Engine · View the latest CI results](https://raw.githubusercontent.com/UplinkMessenger/Uplink/project-status/unreal.svg)](https://uplinkmessenger.com/tests/?repo=unreal)
 
 Connect players to a Uplink space from Unreal Engine 5.3+.
 
